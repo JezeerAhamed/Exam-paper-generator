@@ -378,9 +378,14 @@ class AdvancedSettingsDialog(QDialog):
                 "footer_quote": self.quote_input.text().strip() or self.defaults["footer_quote"],
                 "layout": {k: float(w.value()) for k, w in self.widgets.items()}
             }
-            tmp_pdf = os.path.join(tempfile.gettempdir(), "advanced_preview.pdf")
-            if PDFExporter.generate_exam_pdf([], tmp_pdf, config=config):
-                img = PDFToImageConverter.convert_page(tmp_pdf, 0, dpi=120)
+            with tempfile.TemporaryDirectory() as folder:
+                tmp_pdf = os.path.join(folder, "preview.pdf")
+                if not PDFExporter.generate_exam_pdf([], tmp_pdf, config=config):
+                    return
+                try:
+                    img = PDFToImageConverter.convert_page(tmp_pdf, 0, dpi=120)
+                finally:
+                    PDFToImageConverter.close_cache()
                 if not img:
                     return
                 if img.mode != "RGB":

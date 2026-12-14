@@ -101,7 +101,9 @@ def test_gui_crop_bank_and_pdfs(tmp_path, app, monkeypatch):
         page = doc.new_page(width=300, height=200)
         page.insert_text((15, 24), "What is the SI unit of force?")
         doc.save("sample.pdf")
-    window.editor.open_pdf_at_page(str(tmp_path / "sample.pdf"))
+    window.importer.add_files([str(tmp_path / "sample.pdf")])
+    window.importer.start_processing()
+    assert window.editor.total_pages == 1
     window.editor.on_crop_defined(QRectF(0, 0, 800, 180))
     window.editor.edit_topic.setText("விசை")
     window.editor.save_crop()
@@ -113,7 +115,9 @@ def test_gui_crop_bank_and_pdfs(tmp_path, app, monkeypatch):
     with Image.open(image) as im:
         assert im.convert("L").getextrema()[0] < 80
     window.browser.refresh_grid()
-    window.builder.add_question(dict(question, img_path=str(image)))
+    assert window.browser.grid_layout.count() == 1
+    window.browser._select_card(window.browser.grid_layout.itemAt(0).widget())
+    window.browser.add_selected_question()
     questions = window.builder.get_questions_in_order()
     assert len(questions) == 1
     assert PDFExporter.generate_exam_pdf(questions, "exam.pdf")

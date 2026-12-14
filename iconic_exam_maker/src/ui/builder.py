@@ -1882,12 +1882,13 @@ class ExamBuilder(QWidget):
         config_dialog = ExamConfigDialog(self)
 
         def on_config_accepted(config):
-            tmp_dir = tempfile.gettempdir()
+            tmp_dir = self._tmp_dir
             tmp_pdf = os.path.join(tmp_dir, "exam_header_preview.pdf")
             config = self._apply_builder_export_options(config)
             try:
                 config_hash = json.dumps(config, sort_keys=True)
                 if self._preview_cache.get("hash") != config_hash or not os.path.exists(tmp_pdf):
+                    PDFToImageConverter.close_cache()
                     if not PDFExporter.generate_exam_pdf([], tmp_pdf, config=config):
                         QMessageBox.warning(self, "Preview Failed", "Could not generate preview PDF.")
                         return
