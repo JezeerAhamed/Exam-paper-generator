@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QThread, Signal
-import fitz
+import pymupdf as fitz
 import os
 import traceback
 from PIL import Image

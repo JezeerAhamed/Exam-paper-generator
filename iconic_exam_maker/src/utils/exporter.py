@@ -1,5 +1,5 @@
 from __future__ import annotations
-import fitz
+import pymupdf as fitz
 import os
 import json
 import traceback
@@ -11,9 +11,7 @@ _logger = logging.getLogger(__name__)
 # Module-level font cache to avoid reloading fonts across exports
 _font_cache: dict = {}
 from PIL import Image, ImageDraw, ImageFont, ImageOps
-from docx import Document
-from docx.shared import Inches, Pt
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from src.utils.pdf_output import check_images, save_pages
 from PySide6.QtGui import QImage, QPainter, QFont, QColor, QFontMetrics, QFontDatabase
 from PySide6.QtCore import Qt, QRect
 
@@ -112,6 +110,8 @@ class PDFExporter:
         if config is None:
             config = {}
         
+        questions = list(questions)
+        check_images(questions)
         # Extract config
         subject = config.get("subject", "PHYSICS").upper()
         
@@ -133,8 +133,8 @@ class PDFExporter:
         paper_code_3 = part_code
         
         # Updated Lecturer Info
-        lecturer_name = config.get("lecturer_name", "M.M.JEZEER AHAMED")
-        lecturer_qualification = config.get("lecturer_qualification", "B.sc (Engineering)")
+        lecturer_name = config.get("lecturer_name", "Teacher")
+        lecturer_qualification = config.get("lecturer_qualification", "")
         
         # Logo Logic - Robust Search
         logo_path = config.get("logo_path", "logo.png")
@@ -699,8 +699,7 @@ class PDFExporter:
             q_counter = start_q
             for i, q_data in enumerate(ordered_questions):
                 img_path = q_data.get("img_path")
-                if not img_path or not os.path.exists(img_path):
-                    continue
+
                 
                 img_q = Image.open(img_path)
                 orig_w, orig_h = img_q.size
@@ -763,7 +762,7 @@ class PDFExporter:
             pages.append(curr_page)
             
             if pages:
-                pages[0].save(output_path, "PDF", resolution=300.0, save_all=True, append_images=pages[1:])
+                save_pages(pages, output_path)
                 return True
                 
         except Exception as e:
@@ -806,10 +805,8 @@ class PDFExporter:
 
     @staticmethod
     def generate_exam_docx(questions, output_path, title="Exam Paper"):
-        doc = Document()
-        doc.save(output_path)
-        return True
+        raise NotImplementedError("Word export is unavailable")
 
     @staticmethod
     def generate_answer_key_pdf(questions, output_path, title="Answer Key"):
-        return True
+        raise NotImplementedError("Answer key export is unavailable")

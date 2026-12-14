@@ -1,5 +1,5 @@
 import os
-import fitz
+import pymupdf as fitz
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
                                QPushButton, QListWidget, QListWidgetItem, 
                                QFileDialog, QFrame, QProgressBar, QSpinBox, QCheckBox)

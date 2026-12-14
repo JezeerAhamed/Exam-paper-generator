@@ -1,4 +1,4 @@
-"""Centralised logging configuration for Iconic Exam Maker."""
+"""Centralised logging configuration for Exam Paper Generator."""
 from __future__ import annotations
 
 import logging

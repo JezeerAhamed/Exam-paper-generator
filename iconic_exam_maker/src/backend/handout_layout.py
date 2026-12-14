@@ -10,7 +10,7 @@ Header layout
     "PHYSICS"                   bold,   27 pt  (letter-spaced)
     "MATTER AND"                bold,   user-controlled size (default 56 pt)
     "RADIATION"                 bold,   same size  ← optional second line
-    "M.M. JEZEER AHAMED …"      italic, 14 pt
+    "Teacher …"      italic, 14 pt
 
   RIGHT COLUMN (68 % → 100 %)
     "ICONIC"                    bold, letter-spaced, auto-fitted to column
@@ -23,7 +23,7 @@ Config keys
     unit_font_size   int   Font size in pt for unit name  (CHANGEABLE, default 56)
     subject          str   e.g. "PHYSICS"
     subject_level    str   e.g. "Advanced Level"
-    institute_name   str   e.g. "ICONIC ACADEMY"
+    institute_name   str   e.g. "School"
     lecturer_name    str
     lecturer_qual    str
 
@@ -38,15 +38,16 @@ Quick usage
         "unit_font_size"  : 56,                   # pt size ← change this
         "subject"         : "PHYSICS",
         "subject_level"   : "Advanced Level",
-        "institute_name"  : "ICONIC ACADEMY",
-        "lecturer_name"   : "M.M. JEZEER AHAMED",
-        "lecturer_qual"   : "B.Sc (Engineering)",
+        "institute_name"  : "School",
+        "lecturer_name"   : "Teacher",
+        "lecturer_qual"   : "",
     }
     pdf_path = engine.generate_handout(questions, "output.pdf", config)
 """
 from __future__ import annotations
 
 import os
+from src.utils.pdf_output import check_images, save_pages
 import math
 from datetime import datetime
 
@@ -116,6 +117,8 @@ class HandoutLayoutEngine:
         if config is None:
             config = {}
 
+        questions = list(questions or [])
+        check_images(questions)
         PW, PH = self.PAGE_W, self.PAGE_H
         M      = self.MARGIN
         pages  = []
@@ -143,8 +146,6 @@ class HandoutLayoutEngine:
         for i, qdata in enumerate(q_items):
             qp = qdata.get("img_path", "") if isinstance(qdata, dict) else str(qdata)
             show_num = bool(qdata.get("show_number", True)) if isinstance(qdata, dict) else True
-            if not qp or not os.path.exists(qp):
-                continue
             img    = Image.open(qp)
             ow, oh = img.size
             img_x  = Q_IMG_X if show_num else Q_NUM_X
@@ -175,8 +176,7 @@ class HandoutLayoutEngine:
             slug = config.get("unit_name", "Handout").replace(" ", "_")[:30]
             output_path = os.path.join(self.output_dir, f"Handout_{slug}_{ts}.pdf")
         try:
-            pages[0].save(output_path, "PDF", resolution=300.0,
-                          save_all=True, append_images=pages[1:])
+            save_pages(pages, output_path)
             return output_path
         except Exception as exc:
             print(f"[HandoutLayoutEngine] save error: {exc}")
@@ -198,9 +198,9 @@ class HandoutLayoutEngine:
         unit_pt     = int(config.get("unit_font_size",  self._PT_UNIT))
         subject     = str(config.get("subject",          "PHYSICS")).upper()
         level_txt   = str(config.get("subject_level",    "Advanced Level"))
-        inst_name   = str(config.get("institute_name",   "ICONIC ACADEMY")).upper()
-        lect_name   = str(config.get("lecturer_name",    "M.M. JEZEER AHAMED"))
-        lect_qual   = str(config.get("lecturer_qual",    "B.Sc (Engineering)"))
+        inst_name   = str(config.get("institute_name",   "School")).upper()
+        lect_name   = str(config.get("lecturer_name",    "Teacher"))
+        lect_qual   = str(config.get("lecturer_qual",    ""))
         white_bg    = bool(config.get("white_background", False))
 
         M   = self.MARGIN

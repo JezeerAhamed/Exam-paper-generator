@@ -1,5 +1,6 @@
 ﻿import os
 import json
+from pathlib import Path
 import logging
 import shutil
 import tempfile
@@ -285,8 +286,12 @@ class ExamBuilder(QWidget):
                 self.btn_test_export = btn
             elif label == "Export\nDOCX":
                 self.btn_export_docx = btn
+                btn.setEnabled(False)
+                btn.setToolTip("Word export is unavailable")
             elif label == "Answer\nKey":
                 self.btn_export_key = btn
+                btn.setEnabled(False)
+                btn.setToolTip("Answer key export is unavailable")
             elif label == "Handout\nPDF":
                 self.btn_export_handout = btn
 
@@ -1610,9 +1615,17 @@ class ExamBuilder(QWidget):
                 rel = str(entry.get("backup_rel_path", "") or "").strip()
                 if not img_path or not rel:
                     continue
-                backup_path = os.path.join(self.snapshot_dir, rel)
-                if os.path.exists(backup_path):
-                    shutil.copy2(backup_path, img_path)
+                if not self.pm.current_project:
+                    continue
+                source_root = Path(self.snapshot_dir).resolve()
+                bank = (Path(self.pm.current_project["path"]) / "questions").resolve()
+                source = (source_root / rel).resolve()
+                target = Path(img_path).resolve()
+                if (source.is_relative_to(source_root) and target.is_relative_to(bank)
+                        and source.suffix.lower() == target.suffix.lower() == ".png"
+                        and source.is_file() and not target.exists()):
+                    with source.open("rb") as src, target.open("xb") as dst:
+                        shutil.copyfileobj(src, dst)
             except Exception as e:
                 _logger.warning("Could not restore snapshot image: %s", e)
                 continue
@@ -1719,7 +1732,12 @@ class ExamBuilder(QWidget):
 
         needs_render = force or (cache_hash != self._live_preview_cache_hash) or (not os.path.exists(self._live_preview_pdf))
         if needs_render:
-            ok = PDFExporter.generate_exam_pdf(questions, self._live_preview_pdf, config=config)
+            PDFToImageConverter.close_cache()
+            try:
+                ok = PDFExporter.generate_exam_pdf(questions, self._live_preview_pdf, config=config)
+            except FileNotFoundError as exc:
+                self._set_live_preview_placeholder(str(exc))
+                return
             if not ok:
                 self._set_live_preview_placeholder("Failed to generate preview.")
                 return
@@ -1914,48 +1932,10 @@ class ExamBuilder(QWidget):
         config_dialog.exec()
 
     def handle_export_docx(self):
-        if self.q_list.count() == 0:
-            QMessageBox.warning(self, "Export Failed", "Please add some questions first.")
-            return
-
-        path, _ = QFileDialog.getSaveFileName(self, "Export Exam DOCX", "", "Word Files (*.docx)")
-        if not path:
-            return
-
-        questions = self.get_questions_in_order()
-
-        try:
-            if PDFExporter.generate_exam_docx(questions, path):
-                QMessageBox.information(self, "Success", f"Exam exported successfully to:\n{path}")
-                self.record_export(path)
-                try:
-                    open_path(path)
-                except (OSError, Exception) as e:
-                    _logger.warning("Could not open file: %s", e)
-        except Exception as e:
-            QMessageBox.critical(self, "Export Error", f"Failed to generate Word document: {str(e)}")
+        QMessageBox.information(self, "Unavailable", "Use PDF export for this version.")
 
     def handle_export_key(self):
-        if self.q_list.count() == 0:
-            QMessageBox.warning(self, "Export Failed", "Please add some questions first.")
-            return
-
-        path, _ = QFileDialog.getSaveFileName(self, "Export Answer Key PDF", "", "PDF Files (*.pdf)")
-        if not path:
-            return
-
-        questions = self.get_questions_in_order()
-
-        try:
-            if PDFExporter.generate_answer_key_pdf(questions, path):
-                QMessageBox.information(self, "Success", f"Answer Key exported to:\n{path}")
-                self.record_export(path)
-                try:
-                    open_path(path)
-                except (OSError, Exception) as e:
-                    _logger.warning("Could not open file: %s", e)
-        except Exception as e:
-            QMessageBox.critical(self, "Export Error", f"Failed: {str(e)}")
+        QMessageBox.information(self, "Unavailable", "Answer key export is unavailable.")
 
     def handle_export_handout(self):
         """Export the current questions as a unit handout PDF with metallic header."""
@@ -2049,6 +2029,7 @@ class ExamBuilder(QWidget):
 
     def closeEvent(self, event):
         """Clean up temp directory and remove recovery file on clean exit."""
+        PDFToImageConverter.close_cache()
         # Clean up temp directory
         try:
             shutil.rmtree(self._tmp_dir, ignore_errors=True)
@@ -2120,7 +2101,6 @@ class ExamBuilder(QWidget):
                 rts = os.path.getmtime(self._recovery_path)
                 sts = os.path.getmtime(self.state_path)
                 if rts > sts + 5:  # recovery is >5 seconds newer
-                    from PySide6.QtWidgets import QMessageBox
                     res = QMessageBox.question(
                         self, "Crash Recovery",
                         "A recovery file was found from a previous session that ended unexpectedly.\n\nWould you like to restore from it?",

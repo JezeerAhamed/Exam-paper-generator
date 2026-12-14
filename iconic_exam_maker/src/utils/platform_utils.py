@@ -1,4 +1,4 @@
-"""Platform-agnostic utilities for Iconic Exam Maker."""
+"""Platform-agnostic utilities for Exam Paper Generator."""
 from __future__ import annotations
 
 import os

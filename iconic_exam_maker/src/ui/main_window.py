@@ -16,7 +16,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         
-        self.setWindowTitle("Iconic Exam Maker")
+        self.setWindowTitle("Exam Paper Generator")
         self.resize(1280, 800)
         
         # Backend
@@ -71,6 +71,10 @@ class MainWindow(QMainWindow):
         self.content_stack.setCurrentWidget(self.dashboard)
         self._attach_button_pop(self)
 
+    def closeEvent(self, event):
+        self.builder.close()
+        super().closeEvent(event)
+
     def setup_sidebar(self):
         # ... (Sidebar code remains same) ...
         self.sidebar = QWidget()
@@ -86,7 +90,7 @@ class MainWindow(QMainWindow):
         top_layout.setContentsMargins(16, 10, 16, 0)
         top_layout.setSpacing(10)
         
-        title = QLabel("ICONIC\nACADEMY")
+        title = QLabel("EXAM PAPER\nGENERATOR")
         title.setObjectName("app_title")
         
         atom_icon = QLabel("⚛️")
@@ -179,7 +183,7 @@ class MainWindow(QMainWindow):
         self.nav_btns["Question Bank"].setEnabled(True)
         self.nav_btns["Review & Edit"].setEnabled(True)
         self.nav_btns["Paper Builder"].setEnabled(True)
-        self.setWindowTitle(f"Iconic Exam Maker - {project_data['name']}")
+        self.setWindowTitle(f"Exam Paper Generator - {project_data['name']}")
         
         # Auto-switch to Import Screen
         self.switch_screen(1, self.nav_btns["Import Projects"])
