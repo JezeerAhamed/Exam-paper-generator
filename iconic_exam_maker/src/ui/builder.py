@@ -1531,9 +1531,10 @@ class ExamBuilder(QWidget):
         payload = self._capture_state()
         payload["name"] = name
         try:
-            if os.path.exists(asset_dir):
-                shutil.rmtree(asset_dir, ignore_errors=True)
-            os.makedirs(asset_dir, exist_ok=True)
+            if os.path.exists(asset_dir) or os.path.exists(snap_path):
+                QMessageBox.warning(self, "Snapshot", "Choose a new name to preserve the existing snapshot.")
+                return
+            os.makedirs(asset_dir, exist_ok=False)
             image_backups = []
             for idx, q in enumerate(payload.get("questions", []), 1):
                 img_path = str(q.get("img_path", "") or "").strip()

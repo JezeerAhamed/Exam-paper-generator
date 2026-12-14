@@ -92,6 +92,7 @@ def test_gui_crop_bank_and_pdfs(tmp_path, app, monkeypatch):
     window = MainWindow()
     window.show()
     app.processEvents()
+    assert not window.importer.chk_auto_crop.isChecked()
     assert not window.builder.btn_export_docx.isEnabled()
     assert not window.builder.btn_export_key.isEnabled()
     project = window.pm.create_project("பயிற்சி", str(tmp_path))
@@ -122,8 +123,12 @@ def test_gui_crop_bank_and_pdfs(tmp_path, app, monkeypatch):
         assert Converter.get_page_count(output) == 1
     assert Converter.get_page_count("exam.pdf") == 1
     assert window.pm.load_project(project["path"])
-    window.builder.close()
+    window.builder.refresh_live_preview(force=True)
+    assert window.builder._live_preview_total == 1
+    window.builder.refresh_live_preview(force=True)
+    assert window.builder._live_preview_total == 1
     window.close()
+    assert not Path(window.builder._tmp_dir).exists()
 
 
 def test_config_recovery():

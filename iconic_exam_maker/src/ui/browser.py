@@ -78,8 +78,9 @@ class QuestionCard(QFrame):
         if os.path.exists(self.json_path):
             try:
                 with open(self.json_path, "r", encoding="utf-8") as f:
-                    self.q_data = json.load(f)
-                    self.q_data["img_path"] = self.img_path
+                    metadata = json.load(f)
+                    if isinstance(metadata, dict):
+                        self.q_data.update(metadata, img_path=self.img_path)
             except Exception:
                 pass
 
