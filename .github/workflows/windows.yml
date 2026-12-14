@@ -23,6 +23,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m venv .venv
+      - run: .venv/Scripts/python -m pip install --upgrade pip setuptools
       - run: .venv/Scripts/python -m pip install -r requirements-dev.txt
       - run: .venv/Scripts/python -m pip check
       - run: .venv/Scripts/ruff check --select E9,F811,F821

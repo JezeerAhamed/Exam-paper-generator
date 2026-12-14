@@ -1,5 +1,5 @@
 PySide6-Essentials==6.12.1
-PyMuPDF==2.2
+PyMuPDF==1.28.2
 Pillow==13.0.0
 opencv-python==5.1.0.95
 numpy==2.4.6
