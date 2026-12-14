@@ -19,3 +19,20 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
+
+# Local teaching materials, custom assets and session state
+config/
+assets/fonts/
+assets/logo.png
+questions/
+mcqs/
+papers/
+pdfs/
+project.json
+*.pt
+*.onnx
+*.pdf
+*.docx
+.env*
+.pytest_cache/
+.ruff_cache/
