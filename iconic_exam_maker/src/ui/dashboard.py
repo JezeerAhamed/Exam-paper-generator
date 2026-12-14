@@ -216,7 +216,7 @@ class Dashboard(QWidget):
         title_col.setSpacing(0)
         wb = QLabel("Welcome Back")
         wb.setStyleSheet("font-size: 15px; font-weight: 700; color: #111827; border: none;")
-        sub = QLabel("Iconic Academy Dashboard")
+        sub = QLabel("Project dashboard")
         sub.setStyleSheet("font-size: 11px; color: #9CA3AF; border: none;")
         title_col.addWidget(wb)
         title_col.addWidget(sub)
@@ -364,7 +364,14 @@ class Dashboard(QWidget):
         if root:
             name, ok = QInputDialog.getText(self, "Project Name", "Enter project name:")
             if ok and name:
-                proj = self.pm.create_project(name, root)
+                try:
+                    proj = self.pm.create_project(name, root)
+                except OSError as exc:
+                    QMessageBox.warning(self, "Create failed", str(exc))
+                    return
+                if not proj:
+                    QMessageBox.warning(self, "Create failed", "Choose a new, valid folder name.")
+                    return
                 self.project_opened.emit(proj)
                 self.refresh_recents()
 
@@ -382,7 +389,7 @@ class Dashboard(QWidget):
         else:
             QMessageBox.warning(
                 self, "Open Failed",
-                "Could not load the project.\nThe folder may have been moved or deleted."
+                "Could not load the project.\nCheck the folder and project.json format or version."
             )
 
     # Kept for back-compat (called from main_window or other places)

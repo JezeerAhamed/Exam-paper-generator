@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-import fitz
+import pymupdf as fitz
 from PIL import Image
 import io
 
@@ -21,11 +21,7 @@ class PDFToImageConverter:
         """
         try:
             if cls._cached_path != pdf_path:
-                if cls._cached_doc is not None:
-                    try:
-                        cls._cached_doc.close()
-                    except Exception:
-                        pass
+                cls.close_cache()
                 cls._cached_doc = fitz.open(pdf_path)
                 cls._cached_path = pdf_path
 
