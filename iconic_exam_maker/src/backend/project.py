@@ -2,10 +2,21 @@ from __future__ import annotations
 
 import json
 import os
-import datetime
+from pathlib import Path
 from datetime import datetime as _dt
 
 CURRENT_PROJECT_VERSION = 1
+
+def in_question_bank(project, path):
+    """Keep bank operations under the selected project even through links."""
+    if not project:
+        return False
+    try:
+        bank = Path(project["path"]).resolve() / "questions"
+        return Path(path).resolve().is_relative_to(bank)
+    except (OSError, RuntimeError, ValueError):
+        return False
+
 
 class ProjectManager:
     """
@@ -25,10 +36,14 @@ class ProjectManager:
     def _load_recents(self):
         try:
             with open(self.recents_file, 'r', encoding='utf-8') as f:
-                return json.load(f)
+                items = json.load(f)
+                if not isinstance(items, list):
+                    return []
+                return [item for item in items if isinstance(item, dict)
+                        and all(isinstance(item.get(key), str) for key in ("name", "path"))]
         except (FileNotFoundError, PermissionError):
             return []
-        except json.JSONDecodeError as e:
+        except (ValueError, UnicodeError) as e:
             print(f"[project.py] Corrupted recents file: {e}")
             return []
 
@@ -44,8 +59,13 @@ class ProjectManager:
 
     def create_project(self, name: str, path: str) -> dict | None:
         """Creates a new project structure"""
+        if not name.strip() or name in (".", "..") or any(c in name for c in "/\\:"):
+            return None
         full_path = os.path.join(path, name)
-        os.makedirs(full_path, exist_ok=True)
+        try:
+            os.makedirs(full_path, exist_ok=False)
+        except FileExistsError:
+            return None
 
         # Subdirs
         os.makedirs(os.path.join(full_path, "pdfs"), exist_ok=True)
@@ -77,27 +97,20 @@ class ProjectManager:
         return project_data
 
     def load_project(self, project_path: str) -> dict | None:
-        # In a real app, logic to validate project file would go here
-        # For now, we assume folder existence is enough
-        if os.path.exists(project_path):
-            # Check for project.json manifest
+        if os.path.isdir(project_path):
             manifest_path = os.path.join(project_path, "project.json")
             if os.path.exists(manifest_path):
                 try:
-                    with open(manifest_path, "r", encoding="utf-8") as f:
+                    with open(manifest_path, encoding="utf-8") as f:
                         manifest = json.load(f)
-                    if not manifest.get("iconic_exam_maker"):
-                        return None  # Not a valid Iconic project
-                    version = manifest.get("version", 1)
-                    if version > CURRENT_PROJECT_VERSION:
-                        print(f"Warning: Project was created with a newer version ({version})")
-                    # Update last_opened
-                    manifest["last_opened"] = _dt.now().isoformat()
-                    with open(manifest_path, "w", encoding="utf-8") as f:
-                        json.dump(manifest, f, indent=2)
-                except (json.JSONDecodeError, OSError) as e:
-                    print(f"Warning: Could not read project manifest: {e}")
-
+                except (OSError, ValueError):
+                    return None
+                if not isinstance(manifest, dict) or manifest.get("iconic_exam_maker") is not True:
+                    return None
+                version = manifest.get("version", 1)
+                if type(version) is not int or not 1 <= version <= CURRENT_PROJECT_VERSION:
+                    return None
+            # Keep legacy manifest-free folders readable. Recents track last_opened.
             name = os.path.basename(project_path)
             project_data = {
                 "name": name,
@@ -142,7 +155,12 @@ class ProjectManager:
         # 1. Ensure PDF-specific subdirectory
         safe_pdf_name = "".join([c if c.isalnum() else "_" for c in pdf_name])
         q_root = os.path.join(self.current_project["path"], "questions", safe_pdf_name)
-        os.makedirs(q_root, exist_ok=True)
+        if not in_question_bank(self.current_project, q_root):
+            return False, None
+        try:
+            os.makedirs(q_root, exist_ok=True)
+        except OSError:
+            return False, None
 
         # 2. Get next sequential number
         q_num = self._get_next_q_number(q_root)
@@ -151,26 +169,29 @@ class ProjectManager:
         img_path = os.path.join(q_root, f"{q_id}.png")
         json_path = os.path.join(q_root, f"{q_id}.json")
 
-        # 3. Save Image & Metadata
+        # Reserve both names exclusively. Roll back only files created here.
+        created = []
         try:
             from PIL import Image
-            if isinstance(image, Image.Image):
-                image.save(img_path, "PNG", dpi=(300, 300))
-            else:
-                with open(img_path, "wb") as f:
+            metadata = dict(question_data, id=q_id, saved_at=_dt.now().isoformat())
+            data = json.dumps(metadata, indent=4)
+            with open(img_path, "xb") as f:
+                created.append(img_path)
+                if isinstance(image, Image.Image):
+                    image.save(f, "PNG", dpi=(300, 300))
+                else:
                     f.write(image)
-
-            # Save metadata (tags, marks, label/id)
-            question_data["id"] = q_id
-            question_data["saved_at"] = _dt.now().isoformat()
-
-            with open(json_path, "w") as f:
-                json.dump(question_data, f, indent=4)
-
-            print(f"Question saved as {q_id} in {safe_pdf_name}")
+            with open(json_path, "x", encoding="utf-8") as f:
+                created.append(json_path)
+                f.write(data)
+            question_data.update(metadata)
             return True, q_id
-        except Exception as e:
-            print(f"Error saving question: {e}")
+        except (OSError, TypeError, ValueError):
+            for path in created:
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
             return False, None
 
     def _get_next_q_number(self, q_dir):
@@ -181,7 +202,7 @@ class ProjectManager:
             return 1
 
         for f in os.listdir(q_dir):
-            if f.startswith("Q") and f.endswith(".png"):
+            if f.startswith("Q") and f.endswith((".png", ".json")):
                 match = re.search(r"Q(\d+)", f)
                 if match:
                     num = int(match.group(1))

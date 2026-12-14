@@ -1,5 +1,5 @@
 from __future__ import annotations
-import fitz
+import pymupdf as fitz
 import os
 import json
 import traceback
@@ -11,9 +11,7 @@ _logger = logging.getLogger(__name__)
 # Module-level font cache to avoid reloading fonts across exports
 _font_cache: dict = {}
 from PIL import Image, ImageDraw, ImageFont, ImageOps
-from docx import Document
-from docx.shared import Inches, Pt
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from src.utils.pdf_output import check_images, save_pages
 from PySide6.QtGui import QImage, QPainter, QFont, QColor, QFontMetrics, QFontDatabase
 from PySide6.QtCore import Qt, QRect
 
@@ -112,6 +110,8 @@ class PDFExporter:
         if config is None:
             config = {}
         
+        questions = list(questions)
+        check_images(questions)
         # Extract config
         subject = config.get("subject", "PHYSICS").upper()
         
@@ -133,8 +133,8 @@ class PDFExporter:
         paper_code_3 = part_code
         
         # Updated Lecturer Info
-        lecturer_name = config.get("lecturer_name", "M.M.JEZEER AHAMED")
-        lecturer_qualification = config.get("lecturer_qualification", "B.sc (Engineering)")
+        lecturer_name = config.get("lecturer_name", "Teacher")
+        lecturer_qualification = config.get("lecturer_qualification", "")
         
         # Logo Logic - Robust Search
         logo_path = config.get("logo_path", "logo.png")
@@ -171,6 +171,12 @@ class PDFExporter:
             bundled = os.path.join(ASSETS_FONT_DIR, name)
             if os.path.exists(bundled):
                 return bundled
+            if name in ("Nirmala.ttf", "NirmalaB.ttf"):
+                from src.utils.platform_utils import get_system_font_dir
+                folder = get_system_font_dir()
+                collection = os.path.join(folder, "Nirmala.ttc")
+                if not os.path.isfile(os.path.join(folder, name)) and os.path.isfile(collection):
+                    return collection
             return name # System fallback
 
         def get_font(name_pref, size_pt, bold=False):
@@ -389,18 +395,18 @@ class PDFExporter:
             # 2. Logo (Center)
             logo_w, logo_h = mm_to_px(lmm("logo_w_mm", 50)), mm_to_px(lmm("logo_h_mm", 18))
             logo_x = (PW - logo_w) // 2
-            PDFExporter._draw_rounded_rectangle(
-                draw, [(logo_x, y), (logo_x + logo_w, y + logo_h)],
-                radius=pt_to_px(lpt("logo_radius_pt", 8)), fill='#D3D3D3',
-                outline='black', width=pt_to_px(lpt("logo_border_pt", 1))
-            )
-            inner_pad = pt_to_px(lpt("logo_inner_pad_pt", 2))
-            PDFExporter._draw_rounded_rectangle(
-                draw, [(logo_x + inner_pad, y + inner_pad), (logo_x + logo_w - inner_pad, y + logo_h - inner_pad)],
-                radius=pt_to_px(lpt("logo_inner_radius_pt", 6)),
-                outline='black', width=pt_to_px(lpt("logo_inner_border_pt", 0.8))
-            )
-            if logo_path and os.path.exists(logo_path):
+            if logo_path and os.path.isfile(logo_path):
+                PDFExporter._draw_rounded_rectangle(
+                    draw, [(logo_x, y), (logo_x + logo_w, y + logo_h)],
+                    radius=pt_to_px(lpt("logo_radius_pt", 8)), fill='#D3D3D3',
+                    outline='black', width=pt_to_px(lpt("logo_border_pt", 1))
+                )
+                inner_pad = pt_to_px(lpt("logo_inner_pad_pt", 2))
+                PDFExporter._draw_rounded_rectangle(
+                    draw, [(logo_x + inner_pad, y + inner_pad), (logo_x + logo_w - inner_pad, y + logo_h - inner_pad)],
+                    radius=pt_to_px(lpt("logo_inner_radius_pt", 6)),
+                    outline='black', width=pt_to_px(lpt("logo_inner_border_pt", 0.8))
+                )
                 try:
                     logo = Image.open(logo_path)
                     logo.thumbnail(
@@ -449,7 +455,6 @@ class PDFExporter:
             
             # Text inside lang box (fit to 3 equal bands)
             lx = lang_box_x + mm_to_px(3)
-            rx = lang_box_x + lang_box_w - mm_to_px(6)
             paper_num_val = part_code
 
             pad_y = mm_to_px(0.0)
@@ -471,18 +476,20 @@ class PDFExporter:
 
             f_box_label_fit = get_font("timesbd.ttf", i_size, True)
 
-            # Tamil line only (centered vertically)
+            # Reserve the actual part code width before fitting the shaped label.
+            i_bbox = f_box_label_fit.getbbox(paper_num_val)
+            i_w = i_bbox[2] - i_bbox[0]
+            i_h = i_bbox[3] - i_bbox[1]
+            i_area_w = max(mm_to_px(8), i_w)
+            i_area_x = lang_box_x + lang_box_w - i_area_w - mm_to_px(2)
+            available = i_area_x - lx - mm_to_px(1)
+            while t_size > 6 and qt_text_width(pref_font_name, t_size, subj_tamil, True) > available:
+                t_size -= 1
             t_h = qt_font_metrics(pref_font_name, t_size, True, False)
             t_y = y + (row2_h - t_h) // 2
             t_img, t_pos = PDFExporter._draw_text_qt((lx, t_y), subj_tamil, pref_font_name, t_size, True)
             curr_page.paste(t_img, t_pos, t_img)
 
-            # Single "I" centered within a right-side area
-            i_bbox = f_box_label_fit.getbbox("I")
-            i_w = i_bbox[2] - i_bbox[0]
-            i_h = i_bbox[3] - i_bbox[1]
-            i_area_w = mm_to_px(8)
-            i_area_x = lang_box_x + lang_box_w - i_area_w - mm_to_px(2)
             ix = i_area_x + (i_area_w - i_w) // 2 - i_bbox[0]
             iy = y + (row2_h - i_h) // 2 - i_bbox[1]
             draw.text((ix, iy), paper_num_val, font=f_box_label_fit, fill='black')
@@ -699,16 +706,16 @@ class PDFExporter:
             q_counter = start_q
             for i, q_data in enumerate(ordered_questions):
                 img_path = q_data.get("img_path")
-                if not img_path or not os.path.exists(img_path):
-                    continue
+
                 
                 img_q = Image.open(img_path)
                 orig_w, orig_h = img_q.size
-                scale = min(1.0, Q_MAX_W / orig_w)
-                target_w = int(orig_w * scale)
-                target_h = int(orig_h * scale)
-                
                 footer_h = mm_to_px(15)
+                page_start = BORDER_MARGIN + mm_to_px(10)
+                available = PH - BORDER_MARGIN - footer_h - (y_cursor if i == 0 else page_start)
+                scale = min(1.0, Q_MAX_W / orig_w, available / orig_h)
+                target_w = max(1, int(orig_w * scale))
+                target_h = max(1, int(orig_h * scale))
                 if y_cursor + target_h > PH - BORDER_MARGIN - footer_h:
                     PDFExporter._draw_footer(
                         draw,
@@ -763,7 +770,7 @@ class PDFExporter:
             pages.append(curr_page)
             
             if pages:
-                pages[0].save(output_path, "PDF", resolution=300.0, save_all=True, append_images=pages[1:])
+                save_pages(pages, output_path)
                 return True
                 
         except Exception as e:
@@ -806,10 +813,8 @@ class PDFExporter:
 
     @staticmethod
     def generate_exam_docx(questions, output_path, title="Exam Paper"):
-        doc = Document()
-        doc.save(output_path)
-        return True
+        raise NotImplementedError("Word export is unavailable")
 
     @staticmethod
     def generate_answer_key_pdf(questions, output_path, title="Answer Key"):
-        return True
+        raise NotImplementedError("Answer key export is unavailable")

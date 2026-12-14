@@ -221,8 +221,8 @@ class ExamConfigDialog(QDialog):
             "duration": "120",
             "paper_code": ["01", "T", "I"],
             "part_code": "I",
-            "lecturer_name": "M.M.JEZEER AHAMED",
-            "lecturer_qualification": "B.sc (Engineering)",
+            "lecturer_name": "Teacher",
+            "lecturer_qualification": "",
             "logo_path": "logo.png",
             "footer_quote": "Find simplicity in the universe.",
             "show_page_numbers": True,
@@ -237,7 +237,7 @@ class ExamConfigDialog(QDialog):
         }
         try:
             if os.path.exists(config_path):
-                with open(config_path, 'r') as f:
+                with open(config_path, 'r', encoding='utf-8') as f:
                     config = json.load(f)
                 if "exam_defaults" in config:
                     defaults.update(config["exam_defaults"])

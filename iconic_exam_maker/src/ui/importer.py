@@ -1,5 +1,5 @@
 import os
-import fitz
+import pymupdf as fitz
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
                                QPushButton, QListWidget, QListWidgetItem, 
                                QFileDialog, QFrame, QProgressBar, QSpinBox, QCheckBox)
@@ -175,7 +175,13 @@ class Importer(QWidget):
         options_row.setSpacing(10)
 
         self.chk_auto_crop = QCheckBox("Auto crop questions with AI")
-        self.chk_auto_crop.setChecked(True)
+        from src.backend.yolo_detector import load_ai_detection_config
+        ai, _ = load_ai_detection_config()
+        configured = bool(ai.get("enabled") and ai.get("model_path"))
+        self.chk_auto_crop.setEnabled(configured)
+        self.chk_auto_crop.setChecked(configured)
+        if not configured:
+            self.chk_auto_crop.setToolTip("Manual cropping is available. AI requires a configured local model.")
         options_row.addWidget(self.chk_auto_crop)
 
         page_lbl = QLabel("Up to page:")

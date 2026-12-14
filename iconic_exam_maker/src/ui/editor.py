@@ -701,6 +701,7 @@ class Editor(QWidget):
             f"{self._status_prefix()}Loading '{os.path.basename(self.current_pdf)}' Page {self.current_page+1}..."
         )
         
+        self.discard_crop()
         # Reset scene state
         self.scene.clear()
         self.pix_item = None
@@ -717,7 +718,7 @@ class Editor(QWidget):
                 pil_img = PDFToImageConverter.convert_page(self.current_pdf, self.current_page, dpi=300)
                 if not pil_img:
                     self.lbl_info.setText("Failed to load page. Check if PDF is valid.")
-                    QMessageBox.warning(self, "Load Error", f"Could not render page {self.current_page+1}")
+                    QMessageBox.warning(self, "Load Error", f"Could not render page {self.current_page+1}. Use an unlocked PDF under 32 megapixels per page at 300 dpi.")
                     return
                 if pil_img.mode != "RGB":
                     pil_img = pil_img.convert("RGB")
@@ -881,6 +882,8 @@ class Editor(QWidget):
         return saved, failed
 
     def discard_crop(self):
+        if hasattr(self, "current_crop_pix"):
+            del self.current_crop_pix
         self.confirm_panel.hide()
         if hasattr(self.view, '_current_rect') and self.view._current_rect:
             try:

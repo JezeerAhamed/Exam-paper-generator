@@ -372,15 +372,20 @@ class AdvancedSettingsDialog(QDialog):
                 "paper_code_1": "01",
                 "paper_code_2": "T",
                 "paper_code_3": "I",
-                "lecturer_name": "M.M.JEZEER AHAMED",
-                "lecturer_qualification": "B.sc (Engineering)",
+                "lecturer_name": "Teacher",
+                "lecturer_qualification": "",
                 "logo_path": "logo.png",
                 "footer_quote": self.quote_input.text().strip() or self.defaults["footer_quote"],
                 "layout": {k: float(w.value()) for k, w in self.widgets.items()}
             }
-            tmp_pdf = os.path.join(tempfile.gettempdir(), "advanced_preview.pdf")
-            if PDFExporter.generate_exam_pdf([], tmp_pdf, config=config):
-                img = PDFToImageConverter.convert_page(tmp_pdf, 0, dpi=120)
+            with tempfile.TemporaryDirectory() as folder:
+                tmp_pdf = os.path.join(folder, "preview.pdf")
+                if not PDFExporter.generate_exam_pdf([], tmp_pdf, config=config):
+                    return
+                try:
+                    img = PDFToImageConverter.convert_page(tmp_pdf, 0, dpi=120)
+                finally:
+                    PDFToImageConverter.close_cache()
                 if not img:
                     return
                 if img.mode != "RGB":

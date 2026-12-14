@@ -169,7 +169,7 @@ class HandoutConfigDialog(QDialog):
         i_form.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
         i_form.setSpacing(10)
 
-        self.txt_institute = QLineEdit("ICONIC ACADEMY")
+        self.txt_institute = QLineEdit("School")
         self.txt_institute.setStyleSheet(_INPUT_STYLE)
         i_form.addRow(_lbl("Institute:"), self.txt_institute)
 
@@ -236,9 +236,10 @@ class HandoutConfigDialog(QDialog):
 
         last = HandoutConfigDialog._last
 
-        lecturer = last.get("lecturer_name") or inst.get("lecturer_name", "M.M. JEZEER AHAMED")
-        qual     = last.get("lecturer_qual") or inst.get("lecturer_qualification", "B.Sc (Engineering)")
+        lecturer = last.get("lecturer_name") or inst.get("lecturer_name", "Teacher")
+        qual     = last.get("lecturer_qual") or inst.get("lecturer_qualification", "")
 
+        self.txt_institute.setText(last.get("institute_name") or inst.get("name", "School"))
         self.txt_lecturer.setText(lecturer)
         if "white_background" in last:
             self.chk_white_bg.setChecked(bool(last["white_background"]))
@@ -271,7 +272,7 @@ class HandoutConfigDialog(QDialog):
             "unit_font_size"   : self.spin_unit_size.value(),
             "subject"          : self.cmb_subject.currentText().strip().upper(),
             "subject_level"    : self.txt_level.text().strip() or "Advanced Level",
-            "institute_name"   : self.txt_institute.text().strip() or "ICONIC ACADEMY",
+            "institute_name"   : self.txt_institute.text().strip() or "School",
             "lecturer_name"    : self.txt_lecturer.text().strip(),
             "lecturer_qual"    : self.txt_qual.text().strip(),
             "white_background" : self.chk_white_bg.isChecked(),

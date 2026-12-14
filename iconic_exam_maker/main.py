@@ -29,9 +29,14 @@ def _save_config(config_path, data):
         logging.error("Config save failed: %s", e)
 
 def _get_missing_fonts(font_dir):
+    from src.utils.platform_utils import get_system_font_dir
     missing = []
     for fname in REQUIRED_FONTS:
-        if not os.path.exists(os.path.join(font_dir, fname)):
+        candidates = [fname]
+        if fname in ("latha.ttf", "iskpota.ttf"):
+            candidates.extend(["Nirmala.ttf", "Nirmala.ttc"])
+        if not any(os.path.isfile(os.path.join(folder, name))
+                   for folder in (font_dir, get_system_font_dir()) for name in candidates):
             missing.append(fname)
     return missing
 
@@ -42,10 +47,10 @@ def ensure_app_folders():
     if not os.path.exists(config_path):
         default_config = {
             "institute": {
-                "name": "ICONIC ACADEMY",
-                "lecturer_name": "M.M.JEZEER AHAMED",
-                "lecturer_qualification": "B.sc (Engineering)",
-                "lecturer_university": "UOM",
+                "name": "School",
+                "lecturer_name": "Teacher",
+                "lecturer_qualification": "",
+                "lecturer_university": "",
                 "logo_path": "logo.png"
             },
             "exam_defaults": {
@@ -162,7 +167,7 @@ def validate_environment() -> list[str]:
     errors = []
     if sys.version_info < (3, 10):
         errors.append(f"Python 3.10+ required; found {sys.version}")
-    for lib in ("fitz", "PIL", "cv2", "numpy"):
+    for lib in ("pymupdf", "PIL", "cv2", "numpy"):
         try:
             __import__(lib)
         except ImportError:
@@ -176,13 +181,22 @@ def validate_config(config_path: str) -> bool:
         return True  # Will be created on first run
     try:
         with open(config_path, "r", encoding="utf-8") as f:
-            json.load(f)
+            config = json.load(f)
+            sections = ("institute", "app", "exam_defaults", "output_dirs", "ai_detection")
+            if not isinstance(config, dict) or any(
+                    not isinstance(config.get(key, {}), dict) for key in sections):
+                raise ValueError("Invalid configuration sections")
+            if any(not isinstance(v, str) for v in config.get("output_dirs", {}).values()):
+                raise ValueError("Invalid folder setting")
         return True
-    except json.JSONDecodeError as e:
+    except ValueError as e:
         backup = config_path + ".corrupted"
         try:
-            shutil.copy2(config_path, backup)
-            os.remove(config_path)
+            index = 0
+            while os.path.exists(backup):
+                index += 1
+                backup = f"{config_path}.corrupted.{index}"
+            os.rename(config_path, backup)
             logging.warning("config.json was corrupted, backed up to %s: %s", backup, e)
         except OSError as oe:
             logging.error("Could not backup corrupted config: %s", oe)
@@ -209,6 +223,7 @@ def setup_global_exception_handler(app):
     sys.excepthook = handle_exception
 
 def main():
+    os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from src.utils.log_config import configure_logging
     configure_logging()
     logger = logging.getLogger(__name__)
@@ -231,8 +246,6 @@ def main():
     config_path = os.path.join("config", "config.json")
     validate_config(config_path)
 
-    app_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-    os.chdir(app_root)
     # Ensure High DPI scaling
     os.environ["QT_FONT_DPI"] = "96"
 
@@ -252,6 +265,8 @@ def main():
     window.show()
     maybe_prompt_install_fonts(window)
     
+    from src.utils.converter import PDFToImageConverter
+    app.aboutToQuit.connect(PDFToImageConverter.close_cache)
     sys.exit(app.exec())
 
 if __name__ == "__main__":

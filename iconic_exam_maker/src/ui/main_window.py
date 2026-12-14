@@ -16,7 +16,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         
-        self.setWindowTitle("Iconic Exam Maker")
+        self.setWindowTitle("Exam Paper Generator")
         self.resize(1280, 800)
         
         # Backend
@@ -71,6 +71,10 @@ class MainWindow(QMainWindow):
         self.content_stack.setCurrentWidget(self.dashboard)
         self._attach_button_pop(self)
 
+    def closeEvent(self, event):
+        self.builder.close()
+        super().closeEvent(event)
+
     def setup_sidebar(self):
         # ... (Sidebar code remains same) ...
         self.sidebar = QWidget()
@@ -86,7 +90,7 @@ class MainWindow(QMainWindow):
         top_layout.setContentsMargins(16, 10, 16, 0)
         top_layout.setSpacing(10)
         
-        title = QLabel("ICONIC\nACADEMY")
+        title = QLabel("EXAM PAPER\nGENERATOR")
         title.setObjectName("app_title")
         
         atom_icon = QLabel("⚛️")
@@ -112,9 +116,9 @@ class MainWindow(QMainWindow):
         
         # Validated User Info
         version = self._load_version()
-        user_info = QLabel(f"v{version} | Pro")
+        user_info = QPushButton(f"v{version} · Licence")
+        user_info.clicked.connect(self.show_licence)
         user_info.setObjectName("version_label")
-        user_info.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.sidebar_layout.addWidget(user_info)
         
         self.main_layout.addWidget(self.sidebar)
@@ -135,15 +139,31 @@ class MainWindow(QMainWindow):
         self.nav_btns[text] = btn
         self.sidebar_layout.addWidget(btn)
 
+    def show_licence(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[3]
+        box = QMessageBox(self)
+        box.setWindowTitle("Exam Paper Generator · Licence")
+        box.setText("Copyright © 2026 Jezeer Ahamed\nGNU AGPL version 3 only")
+        box.setInformativeText(
+            "You may redistribute and modify this program under the GNU AGPL v3. "
+            "It comes without warranty. See LICENSE and THIRD_PARTY_NOTICES.md."
+        )
+        try:
+            box.setDetailedText((root / "LICENSE").read_text(encoding="utf-8"))
+        except OSError:
+            box.setDetailedText("https://www.gnu.org/licenses/agpl-3.0.html")
+        box.exec()
+
     def _load_version(self):
-        version_path = os.path.join("VERSION")
+        version_path = os.path.join(os.path.dirname(__file__), "..", "..", "VERSION")
         if os.path.exists(version_path):
             try:
                 with open(version_path, "r", encoding="utf-8") as f:
                     return f.read().strip()
             except Exception:
                 pass
-        return "1.0.0"
+        return "development"
 
     def switch_screen(self, index, btn_sender):
         # Settings dialog (separate popup)
@@ -179,7 +199,7 @@ class MainWindow(QMainWindow):
         self.nav_btns["Question Bank"].setEnabled(True)
         self.nav_btns["Review & Edit"].setEnabled(True)
         self.nav_btns["Paper Builder"].setEnabled(True)
-        self.setWindowTitle(f"Iconic Exam Maker - {project_data['name']}")
+        self.setWindowTitle(f"Exam Paper Generator - {project_data['name']}")
         
         # Auto-switch to Import Screen
         self.switch_screen(1, self.nav_btns["Import Projects"])

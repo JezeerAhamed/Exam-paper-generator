@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import fitz
+import pymupdf as fitz
 import cv2
 import numpy as np
 import re

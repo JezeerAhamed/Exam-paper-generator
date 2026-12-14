@@ -1,0 +1,21 @@
+name: Report a bug
+description: Use synthetic examples only. Keep private data and security details out of issues.
+body:
+  - type: textarea
+    id: field0
+    attributes:
+      label: "Windows, Python and revision"
+    validations:
+      required: true
+  - type: textarea
+    id: field1
+    attributes:
+      label: "Steps using Practice"
+    validations:
+      required: true
+  - type: textarea
+    id: field2
+    attributes:
+      label: "Expected and actual results"
+    validations:
+      required: true
