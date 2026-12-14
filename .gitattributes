@@ -1,0 +1,4 @@
+# Keep local practice and legacy debugging material out of source archives.
+iconic_exam_maker/_test_pdf_gen.py export-ignore
+iconic_exam_maker/assets/readme.txt export-ignore
+iconic_exam_maker/REVIEW_INTEGRATION.md export-ignore

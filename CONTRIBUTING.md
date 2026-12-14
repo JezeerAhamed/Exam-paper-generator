@@ -15,3 +15,17 @@ From the repository root after creating the environment in the [README](README.m
 The Windows workflow uses the same checks. Ruff covers syntax and selected name errors. Qt tests run offscreen and cannot certify visual typesetting or print quality.
 
 For changes, branch from the reviewed baseline, reproduce the problem with a failing test and keep the fix focused. Explain migration effects. Inspect staged files for generated material. Update dependencies in a clean environment and review advisories and licence changes before merging.
+
+## Build the Windows source ZIP
+
+Use a clean Git checkout of the reviewed commit. From the repository root in PowerShell run
+
+```powershell
+$env:TZ = "UTC"
+$revision = git rev-parse HEAD
+$name = "Exam-Paper-Generator-" + (Get-Content iconic_exam_maker/VERSION).Trim()
+git -c core.autocrlf=false archive --format=zip -0 --prefix="$name/" --output="../$name.zip" $revision
+Get-FileHash -Algorithm SHA256 "../$name.zip"
+```
+
+Record the commit, Git version and hash. Repeat with the same tools and compare. The archive uses committed files and .gitattributes exclusions. Inspect its contents before distributing. Extract into a new folder, follow the README and run the tests above. Dependencies are installed separately. Their transitive versions can change. Only tag the reviewed revision after approval and verify its tree against the tested source before release.

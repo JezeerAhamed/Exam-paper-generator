@@ -1,8 +1,8 @@
 # Windows pilot and release checklist
 
-## Proposed 1.1.0 preview · unreleased
+## 1.1.0-beta.1 · Windows source candidate
 
-Fresh installs use generic teacher details, local fonts and manual cropping. The practice generator creates three original questions. Invalid manifests and duplicate project names are rejected. Exam and handout exports check for missing files and replace the destination only after encoding. Word and answer key placeholders are disabled. Existing version metadata describes the earlier app.
+Fresh installs use generic teacher details, local fonts and manual cropping. The practice generator creates three original questions. Invalid manifests and duplicate project names are rejected. Exam and handout exports check for missing files and replace the destination only after encoding. Word and answer key placeholders are disabled. The version follows the previous internal 1.0.1. No binary installer is included.
 
 ## Moving from an older checkout
 
@@ -32,4 +32,4 @@ Use [issues](https://github.com/JezeerAhamed/Exam-paper-generator/issues) for or
 
 ## Roadmap
 
-Resolve rights and privacy, validate teacher workflows and address lost or clipped content first. Then separate subject-specific header settings, improve project portability and measure memory use. Consider a Windows build after reviewing third-party notices, testing on a clean machine and obtaining release approval.
+Review historical assets separately, validate teacher workflows and address lost or clipped content first. Then separate subject-specific header settings, improve project portability and measure memory use. Consider a Windows build after reviewing third-party notices, testing on a clean machine and obtaining release approval.

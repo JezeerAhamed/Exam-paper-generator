@@ -90,6 +90,7 @@ def test_gui_crop_bank_and_pdfs(tmp_path, app, monkeypatch):
     ensure_app_folders()
     app.setStyleSheet(load_stylesheet())
     window = MainWindow()
+    assert window._load_version() == (Path(__file__).resolve().parents[1] / "iconic_exam_maker" / "VERSION").read_text().strip()
     window.show()
     app.processEvents()
     assert not window.importer.chk_auto_crop.isChecked()

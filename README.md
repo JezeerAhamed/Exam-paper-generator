@@ -1,19 +1,19 @@
 # Exam Paper Generator
 
+[![Windows desktop checks](https://github.com/JezeerAhamed/Exam-paper-generator/actions/workflows/windows.yml/badge.svg?event=pull_request)](https://github.com/JezeerAhamed/Exam-paper-generator/actions/workflows/windows.yml)
+
 Crop questions from PDFs you have permission to use, save them in a local question bank and assemble a numbered exam or unit handout. Crops keep diagrams, equations and multilingual text together without retyping.
 
-**Windows development preview · Python 3.11 · [AGPL-3.0-only](LICENSE)**
+**Windows 1.1.0-beta.1 · Python 3.11 · [AGPL-3.0-only](LICENSE)**
 Maintained by [Jezeer Ahamed](https://github.com/JezeerAhamed), an A/L Physics teacher in Sri Lanka. Manual cropping runs locally without an account, model or paid service.
 
 ![Three practice questions in the Windows Question Bank with a motion question selected](docs/bank.png)
 
 ## Try three practice questions
 
-Use a fresh writable folder separate from your teaching installation. You need Git, 64-bit Python 3.11 with the Windows launcher and internet access for installation. In PowerShell run
+Use a fresh writable folder separate from your teaching installation. You need 64-bit Python 3.11 with the Windows launcher and internet access for installation. Extract the source ZIP and open PowerShell in the folder containing this README. For a pre-release checkout with Git, run `git clone --depth 1 --branch development/open-source-readiness https://github.com/JezeerAhamed/Exam-paper-generator.git exam-preview` then `cd exam-preview`. Back up existing data before changing branches.
 
 ```powershell
-git clone --depth 1 --branch development/open-source-readiness https://github.com/JezeerAhamed/Exam-paper-generator.git exam-preview
-cd exam-preview
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip setuptools
 .\.venv\Scripts\python.exe -m pip install -r iconic_exam_maker/requirements.txt
@@ -38,9 +38,9 @@ For your own material choose **Create New Project** and a new folder name outsid
 
 ## Scope and roadmap
 
-Cropped text in raster PDFs is not searchable. Some headers and constants still reflect Sri Lankan science exams. Check tall questions for clipping. Word and answer key controls are disabled. Experimental AI detection requires trusted weights and Ultralytics, both excluded. macOS, Linux and packaged builds are unverified.
+Cropped text in raster PDFs is not searchable. Some headers and constants still reflect Sri Lankan science exams. Tall questions are scaled to fit. Verify legibility. At 300 dpi, pages over 32 million pixels and locked PDFs cannot be cropped. Word and answer key controls are disabled. Experimental AI detection requires trusted weights and Ultralytics, both excluded. macOS, Linux and packaged builds are unverified.
 
-[Contributing and tests](CONTRIBUTING.md) · [Security](SECURITY.md) · [Pilot, roadmap and change notes](docs/pilot.md)
+[Release notes](iconic_exam_maker/CHANGELOG.md) · [Contributing and tests](CONTRIBUTING.md) · [Security](SECURITY.md) · [Pilot, roadmap and change notes](docs/pilot.md)
 
 ## Licence
 
