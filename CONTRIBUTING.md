@@ -1,6 +1,6 @@
 # Contributing
 
-Until licensing is resolved, focus on reproducible feedback. Search existing issues first. Describe one problem per report and communicate respectfully. Use original synthetic examples only. Never post student details, exam material, logs, local paths or private branding. See [security reporting](SECURITY.md).
+By contributing, you agree to license your contribution under AGPL-3.0-only. Submit only material you are authorised to share. Search existing issues first. Describe one problem per report and communicate respectfully. Use original synthetic examples only. Never post student details, exam material, logs, local paths or private branding. See [security reporting](SECURITY.md).
 
 From the repository root after creating the environment in the [README](README.md), run
 

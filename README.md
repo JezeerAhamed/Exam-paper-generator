@@ -2,7 +2,7 @@
 
 Crop questions from PDFs you have permission to use, save them in a local question bank and assemble a numbered exam or unit handout. Crops keep diagrams, equations and multilingual text together without retyping.
 
-**Windows development preview · Python 3.11 · Licence pending**
+**Windows development preview · Python 3.11 · [AGPL-3.0-only](LICENSE)**
 Maintained by [Jezeer Ahamed](https://github.com/JezeerAhamed), an A/L Physics teacher in Sri Lanka. Manual cropping runs locally without an account, model or paid service.
 
 ![Three practice questions in the Windows Question Bank with a motion question selected](docs/bank.png)
@@ -42,4 +42,6 @@ Cropped text in raster PDFs is not searchable. Some headers and constants still 
 
 [Contributing and tests](CONTRIBUTING.md) · [Security](SECURITY.md) · [Pilot, roadmap and change notes](docs/pilot.md)
 
-No project licence has been granted yet. Public visibility alone does not grant redistribution rights. Third-party software and user content retain their respective terms.
+## Licence
+
+Copyright © 2026 Jezeer Ahamed. This project is free software under the [GNU Affero General Public License version 3 only](LICENSE), without warranty. See [third-party notices](THIRD_PARTY_NOTICES.md). The licence covers this project’s own material. It grants no rights to third-party papers, logos, fonts, model weights or personal records. Your own teaching content remains yours.
