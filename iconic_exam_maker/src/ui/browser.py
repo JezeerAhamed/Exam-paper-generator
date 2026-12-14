@@ -1,5 +1,6 @@
 import json
 import os
+from src.backend.project import in_question_bank
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QPixmap
@@ -390,7 +391,7 @@ class QuestionBankBrowser(QWidget):
             return
 
         q_root = os.path.join(self.pm.current_project["path"], "questions")
-        if not os.path.exists(q_root):
+        if not in_question_bank(self.pm.current_project, q_root) or not os.path.isdir(q_root):
             return
 
         search_query = self.search_bar.text().strip().lower()
@@ -402,10 +403,14 @@ class QuestionBankBrowser(QWidget):
 
         all_questions = []
         for p_dir in pdf_dirs:
+            if not in_question_bank(self.pm.current_project, p_dir):
+                continue
             for f in os.listdir(p_dir):
                 if f.startswith("Q") and f.endswith(".json"):
                     json_path = os.path.join(p_dir, f)
-                    img_path = json_path.replace(".json", ".png")
+                    img_path = os.path.splitext(json_path)[0] + ".png"
+                    if not all(in_question_bank(self.pm.current_project, p) for p in (img_path, json_path)):
+                        continue
                     if os.path.exists(img_path):
                         all_questions.append((img_path, json_path))
 
@@ -464,6 +469,8 @@ class QuestionBankBrowser(QWidget):
         QMessageBox.information(self, "Batch Add", f"Added {emitted} questions to the exam paper.")
 
     def remove_question(self, img_path, json_path):
+        if not all(in_question_bank(self.pm.current_project, p) for p in (img_path, json_path)):
+            return
         reply = QMessageBox.question(
             self,
             "Remove Question",
@@ -498,6 +505,9 @@ class QuestionBankBrowser(QWidget):
         for i in range(count):
             widget = self.grid_layout.itemAt(i).widget()
             if isinstance(widget, QuestionCard):
+                if not all(in_question_bank(self.pm.current_project, p)
+                           for p in (widget.json_path, widget.img_path)):
+                    continue
                 if os.path.exists(widget.json_path):
                     try:
                         os.remove(widget.json_path)

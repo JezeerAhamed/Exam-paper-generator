@@ -1,6 +1,7 @@
 ﻿import os
 import json
 from pathlib import Path
+from src.backend.project import in_question_bank
 import logging
 import shutil
 import tempfile
@@ -1619,10 +1620,9 @@ class ExamBuilder(QWidget):
                 if not self.pm.current_project:
                     continue
                 source_root = Path(self.snapshot_dir).resolve()
-                bank = (Path(self.pm.current_project["path"]) / "questions").resolve()
                 source = (source_root / rel).resolve()
                 target = Path(img_path).resolve()
-                if (source.is_relative_to(source_root) and target.is_relative_to(bank)
+                if (source.is_relative_to(source_root) and in_question_bank(self.pm.current_project, target)
                         and source.suffix.lower() == target.suffix.lower() == ".png"
                         and source.is_file() and not target.exists()):
                     with source.open("rb") as src, target.open("xb") as dst:
@@ -1994,7 +1994,11 @@ class ExamBuilder(QWidget):
         if os.path.exists(path):
             try:
                 with open(path, "r", encoding="utf-8") as f:
-                    self.export_history = json.load(f)
+                    history = json.load(f)
+                    self.export_history = [
+                        row for row in history if isinstance(row, dict)
+                        and isinstance(row.get("path"), str) and row["path"].lower().endswith(".pdf")
+                    ] if isinstance(history, list) else []
             except Exception as e:
                 _logger.warning("Could not load export history: %s", e)
                 self.export_history = []
@@ -2022,9 +2026,10 @@ class ExamBuilder(QWidget):
         if not self.export_history:
             return
         last = self.export_history[0].get("path")
-        if last and os.path.exists(last):
+        if last:
             try:
-                open_path(last)
+                if not open_path(last):
+                    QMessageBox.warning(self, "Open failed", "Choose an existing local PDF.")
             except (OSError, Exception) as e:
                 _logger.warning("Could not open file: %s", e)
                 QMessageBox.warning(self, "Open Failed", "Could not open the last export.")

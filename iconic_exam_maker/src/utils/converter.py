@@ -10,6 +10,8 @@ class PDFToImageConverter:
     Handles converting PDF pages to high-resolution images for precision cropping.
     Uses PyMuPDF (fitz) to avoid Poppler dependency.
     """
+    # Bound RGB raster memory before asking MuPDF to allocate a pixmap.
+    MAX_PIXELS = 32_000_000
     _cached_path: str | None = None
     _cached_doc: object = None  # fitz.Document when open
 
@@ -25,6 +27,9 @@ class PDFToImageConverter:
                 cls._cached_doc = fitz.open(pdf_path)
                 cls._cached_path = pdf_path
 
+            if not cls._cached_doc.is_pdf or cls._cached_doc.needs_pass or dpi <= 0:
+                cls.close_cache()
+                return None
             if page_num < 0 or page_num >= len(cls._cached_doc):
                 return None
 
@@ -34,6 +39,9 @@ class PDFToImageConverter:
             # To get 300 DPI, we need a scale of 300 / 72.
             zoom = dpi / 72
             mat = fitz.Matrix(zoom, zoom)
+            bounds = (page.rect * mat).irect
+            if bounds.is_empty or bounds.width * bounds.height > cls.MAX_PIXELS:
+                return None
             pix = page.get_pixmap(matrix=mat, alpha=False)
 
             # Convert fitz pixmap to PIL Image
@@ -60,7 +68,7 @@ class PDFToImageConverter:
         doc = None
         try:
             doc = fitz.open(pdf_path)
-            count = len(doc)
+            count = len(doc) if doc.is_pdf and not doc.needs_pass else 0
             return count
         except (FileNotFoundError, PermissionError) as e:
             print(f"[converter.py] Cannot open PDF {pdf_path}: {e}")
@@ -69,5 +77,5 @@ class PDFToImageConverter:
             print(f"[converter.py] Unexpected error reading {pdf_path}: {e}")
             return 0
         finally:
-            if doc:
+            if doc is not None:
                 doc.close()

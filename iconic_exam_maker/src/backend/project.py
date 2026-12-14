@@ -2,9 +2,21 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 from datetime import datetime as _dt
 
 CURRENT_PROJECT_VERSION = 1
+
+def in_question_bank(project, path):
+    """Keep bank operations under the selected project even through links."""
+    if not project:
+        return False
+    try:
+        bank = Path(project["path"]).resolve() / "questions"
+        return Path(path).resolve().is_relative_to(bank)
+    except (OSError, RuntimeError, ValueError):
+        return False
+
 
 class ProjectManager:
     """
@@ -143,7 +155,12 @@ class ProjectManager:
         # 1. Ensure PDF-specific subdirectory
         safe_pdf_name = "".join([c if c.isalnum() else "_" for c in pdf_name])
         q_root = os.path.join(self.current_project["path"], "questions", safe_pdf_name)
-        os.makedirs(q_root, exist_ok=True)
+        if not in_question_bank(self.current_project, q_root):
+            return False, None
+        try:
+            os.makedirs(q_root, exist_ok=True)
+        except OSError:
+            return False, None
 
         # 2. Get next sequential number
         q_num = self._get_next_q_number(q_root)

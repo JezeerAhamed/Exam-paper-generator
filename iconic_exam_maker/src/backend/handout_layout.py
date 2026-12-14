@@ -150,8 +150,10 @@ class HandoutLayoutEngine:
             ow, oh = img.size
             img_x  = Q_IMG_X if show_num else Q_NUM_X
             avail_w = PW - img_x - M
-            scale  = min(1.0, avail_w / ow)
-            tw, th = int(ow * scale), int(oh * scale)
+            top = y if i == 0 else M + self._mm(_NEWPAGE_TOP_MM)
+            available = PH - M - self._mm(_PAGE_BOTTOM_MARGIN_MM) - self._mm(_QUESTION_GAP_MM) - top
+            scale = min(1.0, avail_w / ow, available / oh)
+            tw, th = max(1, int(ow * scale)), max(1, int(oh * scale))
             if scale < 1.0:
                 img = img.resize((tw, th), Image.Resampling.LANCZOS)
 
@@ -173,7 +175,8 @@ class HandoutLayoutEngine:
         os.makedirs(self.output_dir, exist_ok=True)
         if not output_path:
             ts   = datetime.now().strftime("%Y%m%d_%H%M%S")
-            slug = config.get("unit_name", "Handout").replace(" ", "_")[:30]
+            title = str(config.get("unit_name", "Handout"))
+            slug = "".join(c if c.isalnum() else "_" for c in title[:30])
             output_path = os.path.join(self.output_dir, f"Handout_{slug}_{ts}.pdf")
         try:
             save_pages(pages, output_path)

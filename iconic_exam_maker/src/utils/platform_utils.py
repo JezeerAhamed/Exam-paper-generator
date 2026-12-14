@@ -11,13 +11,12 @@ logger = get_logger(__name__)
 
 
 def open_path(path: str) -> bool:
-    """Open a file or folder with the OS default application.
-
-    Works on Windows, macOS, and Linux.
-
-    Returns:
-        True if the command was launched successfully, False otherwise.
-    """
+    """Only launch a local PDF from the export workflow."""
+    if not isinstance(path, str) or not path.lower().endswith(".pdf"):
+        return False
+    path = os.path.realpath(path)
+    if path.startswith(("\\\\", "//")) or not path.lower().endswith(".pdf") or not os.path.isfile(path):
+        return False
     try:
         if sys.platform == "win32":
             os.startfile(path)  # type: ignore[attr-defined]

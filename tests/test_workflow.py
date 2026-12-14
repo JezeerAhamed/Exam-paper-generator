@@ -107,6 +107,7 @@ def test_gui_crop_bank_and_pdfs(tmp_path, app, monkeypatch):
     window.editor.on_crop_defined(QRectF(0, 0, 800, 180))
     window.editor.edit_topic.setText("விசை")
     window.editor.save_crop()
+    assert not hasattr(window.editor, "current_crop_pix")
     bank = Path(project["path"]) / "questions"
     path, = bank.rglob("Q001.json")
     question = json.loads(path.read_text(encoding="utf8"))
@@ -195,3 +196,65 @@ def test_sample(tmp_path):
     assert len(list(project.rglob("*.png"))) == 3
     with pytest.raises(FileExistsError):
         create_sample(tmp_path)
+
+
+@pytest.mark.parametrize("handout", [False, True])
+def test_tall_crop_keeps_bottom_marker(handout):
+    image = Image.new("RGB", (600, 5000), "white")
+    ImageDraw.Draw(image).rectangle((0, 4800, 599, 4999), fill="red")
+    image.save("tall.png")
+    export = HandoutLayoutEngine().generate_handout if handout else PDFExporter.generate_exam_pdf
+    assert export([{"img_path": "tall.png"}], "paper.pdf")
+    page = Converter.convert_page("paper.pdf", Converter.get_page_count("paper.pdf") - 1, 36)
+    assert any(r > 200 and g < 50 and b < 50 for r, g, b in page.get_flattened_data())
+
+
+def test_rejects_non_pdf_and_oversized_page(tmp_path):
+    Image.new("RGB", (30, 30)).save("picture.png")
+    assert Converter.get_page_count("picture.png") == 0
+    assert Converter.convert_page("picture.png", 0) is None
+    Path("bad.pdf").write_bytes(b"not a PDF")
+    assert Converter.get_page_count("bad.pdf") == 0
+    with pymupdf.open() as doc:
+        doc.new_page(width=1440, height=1800)
+        doc.save("poster.pdf")
+    assert Converter.convert_page("poster.pdf", 0, 300) is None
+    assert Converter.convert_page("poster.pdf", 0, 72)
+
+
+def test_only_open_pdf_exports(monkeypatch):
+    from src.utils import platform_utils
+    calls = []
+    monkeypatch.setattr(platform_utils.os, "startfile", calls.append, raising=False)
+    Path("notes.txt").write_text("notes")
+    assert not platform_utils.open_path("notes.txt")
+    assert calls == []
+
+
+def test_bank_in_folder_with_json_in_name(tmp_path):
+    from src.ui.browser import QuestionBankBrowser
+    pm = ProjectManager()
+    pm.create_project("class.json.copy", str(tmp_path))
+    assert pm.save_question("source", {}, Image.new("RGB", (60, 60)))[0]
+    browser = QuestionBankBrowser(pm)
+    browser.refresh_grid()
+    assert browser.grid_layout.count() == 1
+    browser.close()
+
+
+def test_bank_boundary_and_legacy_project(tmp_path):
+    from src.backend.project import in_question_bank
+    pm = ProjectManager()
+    project = pm.load_project(str(tmp_path))
+    assert in_question_bank(project, tmp_path / "questions" / "lesson" / "Q001.png")
+    assert not in_question_bank(project, tmp_path / "questions" / ".." / "other.png")
+    assert not in_question_bank(project, tmp_path / "questions2" / "other.png")
+
+
+def test_malformed_history_and_config(tmp_path, app):
+    from main import ensure_app_folders, MainWindow
+    ensure_app_folders()
+    Path("config/export_history.json").write_text('[null,{"path":"notes.txt"}]')
+    window = MainWindow()
+    assert window.builder.export_history == []
+    window.close()

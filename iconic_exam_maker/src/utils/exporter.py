@@ -710,11 +710,12 @@ class PDFExporter:
                 
                 img_q = Image.open(img_path)
                 orig_w, orig_h = img_q.size
-                scale = min(1.0, Q_MAX_W / orig_w)
-                target_w = int(orig_w * scale)
-                target_h = int(orig_h * scale)
-                
                 footer_h = mm_to_px(15)
+                page_start = BORDER_MARGIN + mm_to_px(10)
+                available = PH - BORDER_MARGIN - footer_h - (y_cursor if i == 0 else page_start)
+                scale = min(1.0, Q_MAX_W / orig_w, available / orig_h)
+                target_w = max(1, int(orig_w * scale))
+                target_h = max(1, int(orig_h * scale))
                 if y_cursor + target_h > PH - BORDER_MARGIN - footer_h:
                     PDFExporter._draw_footer(
                         draw,
