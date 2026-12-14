@@ -1,0 +1,30 @@
+name: Windows desktop checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.11"
+      - run: python -m venv .venv
+      - run: .venv/Scripts/python -m pip install -r requirements-dev.txt
+      - run: .venv/Scripts/python -m pip check
+      - run: .venv/Scripts/ruff check --select E9,F811,F821
+      - run: .venv/Scripts/python -m pytest -q
+      - run: .venv/Scripts/python -m pip_audit --progress-spinner off
