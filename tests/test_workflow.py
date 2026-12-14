@@ -121,6 +121,9 @@ def test_gui_crop_bank_and_pdfs(tmp_path, app, monkeypatch):
     questions = window.builder.get_questions_in_order()
     assert len(questions) == 1
     assert PDFExporter.generate_exam_pdf(questions, "exam.pdf")
+    # An unbranded exam should have no empty grey logo panel.
+    proof = Converter.convert_page("exam.pdf", 0, 72)
+    assert proof.getpixel((proof.width // 2, 60)) == (255, 255, 255)
     for white in (True, False):
         output = f"unit-{white}.pdf"
         assert HandoutLayoutEngine().generate_handout(questions, output, {"white_background": white})

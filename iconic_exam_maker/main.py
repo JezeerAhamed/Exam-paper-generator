@@ -32,8 +32,11 @@ def _get_missing_fonts(font_dir):
     from src.utils.platform_utils import get_system_font_dir
     missing = []
     for fname in REQUIRED_FONTS:
-        if not any(os.path.isfile(os.path.join(folder, fname))
-                   for folder in (font_dir, get_system_font_dir())):
+        candidates = [fname]
+        if fname in ("latha.ttf", "iskpota.ttf"):
+            candidates.extend(["Nirmala.ttf", "Nirmala.ttc"])
+        if not any(os.path.isfile(os.path.join(folder, name))
+                   for folder in (font_dir, get_system_font_dir()) for name in candidates):
             missing.append(fname)
     return missing
 
